@@ -5,7 +5,7 @@ output "script_name" {
 
 output "served_paths" {
   description = "Paths answered at the edge."
-  value       = sort(keys(var.pages))
+  value       = sort(keys(local.pages))
 }
 
 output "route_patterns" {

@@ -15,17 +15,30 @@ variable "script_name" {
 
 variable "pages" {
   description = <<-EOT
-    Exact request path -> complete, self-contained HTML. The Worker answers GET/HEAD for exactly
-    these paths (a trailing slash is ignored) from Cloudflare's edge, and passes EVERY other request
-    through to the origin untouched. The HTML must not reference the origin (no /_next/ assets),
-    or it will render broken exactly when the origin is down — the case this module exists for.
+    Exact request path -> complete, self-contained HTML, passed inline. Fine for small pages.
+    ⚠️ Terragrunt hands inputs to Terraform as TF_VAR_* environment variables, so large HTML here
+    hits the OS limit ("fork/exec terraform: argument list too long" — measured at 2 pages ×
+    ~580 KB on macOS). For real pages use var.pages_dir instead.
+    The Worker answers GET/HEAD for exactly these paths (trailing slash ignored) and passes EVERY
+    other request to the origin. The HTML must not reference the origin (no /_next/ assets).
   EOT
   type        = map(string)
+  default     = {}
 
   validation {
-    condition     = length(var.pages) > 0 && alltrue([for p in keys(var.pages) : startswith(p, "/")])
-    error_message = "Provide at least one page; every key must be a path starting with '/'."
+    condition     = alltrue([for p in keys(var.pages) : startswith(p, "/")])
+    error_message = "Every key must be a path starting with '/'."
   }
+}
+
+variable "pages_dir" {
+  description = <<-EOT
+    Absolute path to a directory of <name>.html files, each served at /<name>. Read by the module
+    with file(), so the HTML never travels through TF_VAR_* environment variables. From terragrunt:
+    pages_dir = "$${get_terragrunt_dir()}/content". Merged with var.pages (var.pages wins on clash).
+  EOT
+  type        = string
+  default     = null
 }
 
 variable "route_patterns" {
